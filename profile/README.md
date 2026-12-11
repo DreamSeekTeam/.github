@@ -15,6 +15,15 @@
 
 前置：Windows 10 2004+ / Windows 11，已启用 WSL2（`wsl --version` 有输出），预留约 10GB 磁盘。
 
+```mermaid
+flowchart LR
+    A["下载 install.ps1"] --> B["安装镜像<br/>wsl --import"]
+    B --> C["导入 GitHub 密钥"]
+    C --> D["dreamseek update<br/>dreamseek wsl install"]
+    D --> E["dreamseek init"]
+    E --> F["build.sh 编译"]
+```
+
 1. **下载安装脚本**（镜像 2.1GB 会由脚本自动下载）：
 
    | 文件 | 地址 |
@@ -123,15 +132,44 @@
 | `external` | 第三方上游镜像（只读，固定 tag，不做修改） | `dream_seek_external_lvgl` / `_mbedtls` / `_fatfs` / `_littlefs` / `_cjson` / `_coremqtt` / `_corehttp` |
 | `docs` | 架构与芯片文档 | `dream_seek_docs_architecture` / `dream_seek_docs_esp32s3` |
 
-**分层依赖（单向）**：
+**分层依赖（单向）**：上层只依赖相邻下层，箭头表示「依赖/调用」方向。
 
-```
-applications → services → libraries / devices → drivers → DSAL → DSKL(OS + chip) → 芯片 SDK
+```mermaid
+flowchart TD
+    APP["applications<br/>app / factory"]
+    SVC["services<br/>base · connectivity · session · capability · ecosystem"]
+    DEV["devices<br/>als · imu · button · light · audio · storage · display · camera · time"]
+    LIB["libraries<br/>eventbus · kv · thingmodel · tz · cjson · mbedtls · fatfs · littlefs · lvgl · mqtt · http"]
+    DRV["drivers<br/>扩展 IO · 编解码器 · 外部 PHY"]
+    DSAL["DSAL<br/>契约 + 通用实现"]
+    DSKL["DSKL<br/>OS 内核 + 芯片适配"]
+    SDK["芯片 SDK / 硬件"]
+
+    APP --> SVC
+    SVC --> DEV
+    SVC --> LIB
+    DEV --> DRV
+    DEV --> LIB
+    DRV --> DSAL
+    LIB --> DSAL
+    DSAL --> DSKL
+    DSKL --> SDK
 ```
 
-- `dream_seek_tool_repo` 的 `project.jsonc` 是**厂商 → 项目 → 芯片**的唯一配置入口（manifest、镜像映射、芯片别名）；
-- 新增芯片/项目时先改 registry，再用 `dreamseek init` 检出；
-- `external` 组只放上游原始代码，适配与配置放在 `foundation/libraries` 对应库的 `adapter/` 下。
+- services 可以直接使用 DSAL / libraries / devices；**禁止直接依赖 drivers 与 DSKL**（经 DSAL / devices 传递实现不受此限）；
+- 上层不 include DSKL / drivers 的内部头，只通过 DSAL 契约；
+- `external` 组只放上游原始代码（只读），适配与配置放在 `foundation/libraries` 对应库的 `adapter/` 下；
+- `dream_seek_tool_repo` 的 `project.jsonc` 是**厂商 → 项目 → 芯片**的唯一配置入口（manifest、镜像映射、芯片别名），新增芯片/项目先改 registry，再用 `dreamseek init` 检出。
+
+**服务层五组（单向）**：
+
+```mermaid
+flowchart LR
+    ECO["ecosystem<br/>cloud · matter"] --> CAP["capability<br/>media"]
+    CAP --> SES["session<br/>mqtt · prov"]
+    SES --> CON["connectivity<br/>net · ble"]
+    CON --> BASE["base<br/>event · vault"]
+```
 
 ---
 
