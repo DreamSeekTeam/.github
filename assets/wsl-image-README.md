@@ -109,24 +109,48 @@ wsl -d DreamSeek
    ssh-keygen -t ed25519 -f ~/.ssh/gitee -C "you@example.com"
    ```
 
+   如果密钥已经在 Windows 上（如 `C:\Users\you\.ssh\github`），也可以直接拷进来（文件名保持
+   `github` / `github.pub`）：
+
+   ```powershell
+   $dst = "\\wsl$\DreamSeek\home\dreamseek\.ssh"
+   Copy-Item $HOME\.ssh\github     "$dst\github"
+   Copy-Item $HOME\.ssh\github.pub "$dst\github.pub"
+   ```
+
+   拷入后统一权限：
+
+   ```bash
+   chmod 700 ~/.ssh && chmod 600 ~/.ssh/github && chmod 644 ~/.ssh/github.pub
+   ssh -T git@github.com       # 看到 Hi <你的账号>! 即成功
+   ```
+
    `~/.ssh/config` 已按平台配好 `IdentityFile`（`IdentitiesOnly yes`），只要密钥按上表命名即可直接
    `git clone git@github.com:...`。zsh 的 keychain 插件只在私钥存在时启用，生成后重开 shell 自动加载；
    只用其中一个平台时，其余平台不生成密钥也不会报错。
 
-2. **改 git 身份**（系统级是占位值，个人级优先）：
+2. **升级工具并安装 WSL 依赖**（镜像里的 `dreamseek` 会持续更新，拉代码前先对齐一次）：
+
+   ```bash
+   dreamseek update          # 检查并升级到最新版（走 GitHub 源码仓，需要上一步的密钥）
+   dreamseek wsl install     # 安装/更新 WSL 依赖（按提示选类别/包，可重复执行）
+   dreamseek wsl list        # 查看依赖状态与版本
+   ```
+
+3. **改 git 身份**（系统级是占位值，个人级优先）：
 
    ```bash
    git config --global user.name  "你的名字"
    git config --global user.email "you@company.com"
    ```
 
-3. **（可选）gh 登录**（dreamseek 取私有 Release 时可用）：
+4. **（可选）gh 登录**（dreamseek 取私有 Release 时可用）：
 
    ```bash
    gh auth login
    ```
 
-4. **（可选）Docker 加速器验证**：
+5. **（可选）Docker 加速器验证**：
 
    ```bash
    docker info | grep -A3 'Registry Mirrors'

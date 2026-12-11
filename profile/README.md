@@ -44,7 +44,39 @@
    wsl -d DreamSeek
    ```
 
-4. **拉取工程并编译**：
+4. **导入 GitHub 密钥**（拉取私仓代码的前提；镜像本身不含任何密钥）：
+
+   已有密钥——从 Windows 直接拷进 WSL（文件名必须叫 `github` / `github.pub`）：
+
+   ```powershell
+   $dst = "\\wsl$\DreamSeek\home\dreamseek\.ssh"
+   Copy-Item $HOME\.ssh\github     "$dst\github"
+   Copy-Item $HOME\.ssh\github.pub "$dst\github.pub"
+   ```
+
+   没有密钥——在 WSL 里生成一把（把邮箱换成自己的）：
+
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/github -C "you@example.com"
+   cat ~/.ssh/github.pub        # 整段粘到 GitHub → Settings → SSH and GPG keys
+   ```
+
+   然后统一权限并验证（`~/.ssh/config` 已把 github.com 指向 `~/.ssh/github`）：
+
+   ```bash
+   chmod 700 ~/.ssh && chmod 600 ~/.ssh/github && chmod 644 ~/.ssh/github.pub
+   ssh -T git@github.com        # 首次确认 host key 输 yes，看到 Hi <你的账号>! 即成功
+   ```
+
+5. **升级工具并安装 WSL 依赖**（拿到新镜像后先做一次，保证工具与依赖是最新的）：
+
+   ```bash
+   dreamseek update             # 从 GitHub Release/源码仓检查并升级到最新版
+   dreamseek wsl install        # 安装/更新 WSL 依赖（按提示选类别/包，可反复执行）
+   dreamseek wsl list           # 查看依赖状态与版本
+   ```
+
+6. **拉取工程并编译**：
 
    ```bash
    dreamseek init main esp32s3 ~/work/dream_seek_main_esp32s3 -V dreamseek
